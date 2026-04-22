@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthed() {
+      return request.auth != null;
+    }
+
+    // Quizzes are private to their owner.
+    match /quizzes/{quizId} {
+      allow read: if isAuthed() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isAuthed()
+                    && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isAuthed()
+                    && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Sessions are readable by any authenticated user (players need to read
+    // by code and follow the game state). Only the host can mutate the
+    // session doc or finish it.
+    match /sessions/{sessionId} {
+      allow read: if isAuthed();
+      allow create: if isAuthed()
+                    && request.resource.data.hostUid == request.auth.uid;
+      allow update, delete: if isAuthed()
+                    && resource.data.hostUid == request.auth.uid;
+
+      // Players: doc id is the player's uid. A player can create/update their
+      // own doc; the host can read/delete any.
+      match /players/{playerUid} {
+        allow read: if isAuthed();
+        allow create, update: if isAuthed() && request.auth.uid == playerUid;
+        allow delete: if isAuthed()
+          && get(/databases/$(database)/documents/sessions/$(sessionId)).data.hostUid == request.auth.uid;
+      }
+
+      // Answers: doc id is "<questionId>_<uid>". A player can create their
+      // own answer once; host reads all. Cap points to prevent trivial
+      // client-side cheating beyond a sane bound.
+      match /answers/{answerId} {
+        allow read: if isAuthed();
+        allow create: if isAuthed()
+          && answerId == request.resource.data.questionId + "_" + request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.points is number
+          && request.resource.data.points >= 0
+          && request.resource.data.points <= 1000;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
