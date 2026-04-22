@@ -10,32 +10,32 @@ Kahoot-style live icebreaker quizzes for calls. An admin logs in, writes multipl
 
 ### Firebase
 
-This repo is pre-wired for project `sprout-prod-2d460` with admin user
-`jon@jondoesflow.com` (UID `dV4c7ZVoZpQHMCDJzcHl0cvGRTU2`). To use a
-different project, update the Firebase values in `.env` and the admin UID in
-`VITE_ADMIN_UIDS`.
+The app expects an admin user to already exist in Firebase Auth. The UID of
+that user goes into `VITE_ADMIN_UIDS` (comma-separated if you have several).
 
 In the Firebase Console:
 
 1. **Authentication → Sign-in method**: enable **Email/Password** and **Anonymous**.
-2. **Firestore Database**: create the default database in your preferred region.
-3. Deploy the security rules + indexes from this repo:
+2. **Authentication → Users**: confirm your admin account exists (or create it).
+3. **Firestore Database**: create the default database in your preferred region.
+4. Deploy the security rules + indexes from this repo:
    ```bash
    npx firebase-tools login
-   npx firebase-tools use sprout-prod-2d460
+   npx firebase-tools use <your-project-id>
    npx firebase-tools deploy --only firestore:rules,firestore:indexes
    ```
 
 ### Environment variables
 
-Copy the example and fill in values:
+Copy the example and fill in values locally:
 
 ```bash
 cp .env.example .env
 ```
 
-`.env` is git-ignored. The file already contains the values for the project
-above; replace them for any other Firebase project.
+`.env` is git-ignored. `.env.example` only lists variable names — never
+commit real values. In production, set the same `VITE_*` keys as Netlify
+environment variables (see §3).
 
 ## 2. Local development
 
